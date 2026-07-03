@@ -14,14 +14,12 @@ const generateProjectId = async () => {
     .sort({ createdAt: -1 })
     .select("id");
 
-  if (!lastProject || !lastProject.id) {
+  if (!lastProject || !lastProject.id || !lastProject.id.includes("-")) {
     return "pro-001";
   }
 
-  const lastNumber = parseInt(lastProject.id.split("-")[1]);
-  const newNumber = lastNumber + 1;
-
-  return `pro-${String(newNumber).padStart(3, "0")}`;
+  const lastNumber = parseInt(lastProject.id.split("-")[1]) || 0;
+  return `pro-${String(lastNumber + 1).padStart(3, "0")}`;
 };
 // CREATE
 exports.createProject = async (req, res) => {
@@ -95,7 +93,7 @@ exports.updateProject = async (req, res) => {
 
     // if new image uploaded
     if (req.file) {
-      updateData.image = req.file.path;
+      updateData.image = `/uploads/${req.file.filename}`;
     }
 
     const project = await Project.findOneAndUpdate(
@@ -110,10 +108,30 @@ exports.updateProject = async (req, res) => {
   }
 };
 
-// GET ALL
+// // GET ALL
+// exports.getProjects = async (req, res) => {
+//   const data = await Project.find();
+//   res.json(data);
+// };
 exports.getProjects = async (req, res) => {
-  const data = await Project.find();
-  res.json(data);
+  try {
+    console.log("🔥 GET PROJECTS HIT");
+
+    const data = await Project.find();
+
+    console.log("✅ Projects:", data);
+
+    res.status(200).json(data);
+
+  } catch (err) {
+    console.error("❌ ERROR IN getProjects:");
+    console.error(err); // FULL ERROR
+
+    res.status(500).json({
+      success: false,
+      message: err.message,
+    });
+  }
 };
 
 // GET ONE
